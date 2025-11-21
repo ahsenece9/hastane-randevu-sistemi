@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hastane Randevu Sistemi</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #475569;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h1 { margin: 0; font-size: 2.5rem; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .doctor-name {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        .doctor-specialty {
+            color: var(--secondary);
+            margin-top: 5px;
+        }
+        
+        .form-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            margin: 0 auto 40px auto;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        
+        #message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            text-align: center;
+            font-weight: bold;
+        }
+        .success { background-color: #dcfce7; color: #166534; }
+        .error { background-color: #fee2e2; color: #991b1b; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏥 Hastane Randevu Sistemi</h1>
+            <p>Hızlı ve Kolay Online Randevu</p>
+        </header>
+
+        <section>
+            <h2 style="text-align: center; color: var(--secondary);">👨‍⚕️ Uzman Doktorlarımız</h2>
+            <div id="doctor-list" class="grid">
+                <!-- Doktorlar buraya gelecek -->
+            </div>
+        </section>
+
+        <section class="form-section">
+            <h2 style="text-align: center; margin-bottom: 20px;">📅 Randevu Al</h2>
+            <form id="appointment-form">
+                <div class="form-group">
+                    <label for="doctor-select">Doktor Seçin</label>
+                    <select id="doctor-select" required>
+                        <option value="">Doktor Seçiniz...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="appointment-date">Tarih ve Saat</label>
+                    <input type="datetime-local" id="appointment-date" required>
+                </div>
+                <button type="submit">Randevu Oluştur</button>
+            </form>
+            <div id="message"></div>
+        </section>
+
+        <section>
+            <h2 style="text-align: center; color: var(--secondary);">📋 Randevularım</h2>
+            <div style="overflow-x: auto;">
+                <table id="appointment-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Doktor</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Randevular buraya gelecek -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const PATIENT_ID = 1; // Simüle edilmiş hasta ID
+
+        // Sayfa yüklenince doktorları getir
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDoctors();
+            // Demo amaçlı boş tablo gösteriliyor, gerçek uygulamada randevuları da çekebiliriz
+        });
+
+        async function fetchDoctors() {
+            try {
+                const response = await fetch(`${API_URL}/doctors/available`);
+                const doctors = await response.json();
+                
+                const doctorList = document.getElementById('doctor-list');
+                const doctorSelect = document.getElementById('doctor-select');
+                
+                doctorList.innerHTML = '';
+                
+                doctors.forEach(doctor => {
+                    // Kart oluştur
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="doctor-name">${doctor.name}</div>
+                        <div class="doctor-specialty">${doctor.specialty}</div>
+                    `;
+                    card.onclick = () => selectDoctor(doctor.id);
+                    doctorList.appendChild(card);
+
+                    // Select option ekle
+                    const option = document.createElement('option');
+                    option.value = doctor.id;
+                    option.textContent = `${doctor.name} - ${doctor.specialty}`;
+                    doctorSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Doktorlar yüklenirken hata:', error);
+            }
+        }
+
+        function selectDoctor(id) {
+            const select = document.getElementById('doctor-select');
+            select.value = id;
+            document.querySelector('.form-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('appointment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const doctorId = document.getElementById('doctor-select').value;
+            const date = document.getElementById('appointment-date').value;
+            const messageDiv = document.getElementById('message');
+
+            try {
+                const response = await fetch(`${API_URL}/appointments`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        doctor_id: doctorId,
+                        patient_id: PATIENT_ID,
+                        appointment_time: date
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    messageDiv.textContent = '✅ Randevu başarıyla oluşturuldu!';
+                    messageDiv.className = 'success';
+                    messageDiv.style.display = 'block';
+                    
+                    // Tabloya ekle
+                    addAppointmentToTable(result);
+                    
+                    // Formu temizle
+                    e.target.reset();
+                } else {
+                    throw new Error('Randevu oluşturulamadı');
+                }
+            } catch (error) {
+                messageDiv.textContent = '❌ Bir hata oluştu.';
+                messageDiv.className = 'error';
+                messageDiv.style.display = 'block';
+            }
+        });
+
+        function addAppointmentToTable(appointment) {
+            const tbody = document.querySelector('#appointment-table tbody');
+            const row = document.createElement('tr');
+            
+            // Doktor adını bulmak için select'ten bakabiliriz veya API'den dönebilir
+            const doctorSelect = document.getElementById('doctor-select');
+            const doctorName = Array.from(doctorSelect.options).find(opt => opt.value == appointment.doctor_id)?.text || 'Doktor';
+
+            row.innerHTML = `
+                <td>#${appointment.id}</td>
+                <td>${doctorName}</td>
+                <td>${new Date(appointment.appointment_time).toLocaleString('tr-TR')}</td>
+                <td><span style="color: green; font-weight: bold;">Onaylandı</span></td>
+            `;
+            tbody.prepend(row);
+        }
+    </script>
+</body>
+</html>
